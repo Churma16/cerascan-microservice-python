@@ -1,10 +1,10 @@
 # CeraScan: Python Machine Learning Service
 
-[![Python](https://img.shields.io/badge/Python-3.9+-3776AB?logo=python&logoColor=white)](https://python.org)
-[![TensorFlow](https://img.shields.io/badge/TensorFlow-2.x-FF6F00?logo=tensorflow&logoColor=white)](https://tensorflow.org)
+[![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)](https://python.org)
+[![ONNX Runtime](https://img.shields.io/badge/ONNX%20Runtime-1.x-005CED?logo=onnx&logoColor=white)](https://onnxruntime.ai)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 
-This service classifies ceramic tile defects using a fine-tuned VGG19 convolutional neural network. It serves predictions to the Express backend over gRPC on port 50051 and also provides a standalone FastAPI endpoint for local HTTP testing.
+This service classifies ceramic tile defects using a fine-tuned VGG19 convolutional neural network, served through **ONNX Runtime** (no TensorFlow at runtime). It answers predictions to the Express backend over gRPC on port 50051 and also provides a standalone FastAPI endpoint for local HTTP testing.
 
 ---
 
@@ -23,7 +23,7 @@ The model sorts tile images into four surface conditions:
 
 ### Prerequisites
 
-* Python 3.9 or higher
+* Python 3.11 or higher
 * Virtual environment (recommended)
 
 ### Steps
@@ -42,9 +42,9 @@ The model sorts tile images into four surface conditions:
    pip install -r requirements.txt
    ```
 
-3. Ensure the trained model file is in place:
+3. Ensure the ONNX model file is in place:
    ```
-   models/ceramic_defect_vgg19.h5
+   models/ceramic_vgg19.onnx
    ```
    *(You can override this path by setting the `MODEL_PATH` environment variable).*
 
@@ -74,14 +74,41 @@ Swagger UI documentation becomes available at `http://localhost:8000/docs`.
 
 ---
 
+## Model Conversion (offline, one-time)
+
+The runtime loads `models/ceramic_vgg19.onnx`. It is produced from the original Keras
+weights by a one-time offline script, so TensorFlow never has to ship inside the
+container.
+
+The `.h5` weights are **not tracked in this repo** (80 MB). They are still recoverable
+from git history, so a re-conversion does not lose the source of truth:
+
+```bash
+git log --all --oneline -- models/ceramic_defect_vgg19.h5
+git show <commit>:models/ceramic_defect_vgg19.h5 > models/ceramic_defect_vgg19.h5
+```
+
+```bash
+# Toolchain: TensorFlow + tf2onnx (see scripts/README.md)
+python scripts/convert_to_onnx.py            # .h5 -> .onnx
+python scripts/validate_onnx_parity.py       # asserts argmax match + max abs diff < 1e-4
+```
+
+These scripts are development-only and are excluded from the Docker image.
+
+---
+
 ## File Structure
 
 * `grpc_server.py`: Main gRPC server listening for RPC classification requests.
-* `inference_service.py`: Loads the Keras model and preprocesses tile images.
+* `inference_service.py`: Loads the ONNX model and preprocesses tile images.
 * `app.py`: Standalone FastAPI server for direct HTTP testing (`POST /predict`).
 * `ceramic.proto`: Protobuf contract defining the inference service and messages.
 * `ceramic_pb2.py` / `ceramic_pb2_grpc.py`: Generated Protobuf and gRPC stubs.
-* `models/`: Directory holding the saved `.h5` model file.
+* `models/`: Directory holding the runtime `.onnx` model. The original `.h5` weights are
+  untracked (see Model Conversion for how to restore them from history).
+* `scripts/`: Offline conversion and TensorFlow-vs-ONNX parity validation utilities.
+* `tests/`: Pytest unit tests for preprocessing and the prediction contract.
 
 ---
 

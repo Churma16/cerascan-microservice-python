@@ -28,6 +28,16 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Verify ONNX model is present
+        run: |
+          set -euo pipefail
+          model="models/ceramic_vgg19.onnx"
+          if [ ! -f "$model" ]; then
+            echo "[error] $model is missing; the container cannot serve predictions."
+            exit 1
+          fi
+          echo "[info] $model present: $(du -h "$model" | cut -f1)"
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 

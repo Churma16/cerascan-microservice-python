@@ -1,13 +1,20 @@
 .git
 .github
-__pycache__
-*.pyc
-*.pyo
-*.pyd
+**/__pycache__
+**/*.pyc
+**/*.pyo
+**/*.pyd
 .pytest_cache
 venv
 .venv
+**/.venv*
 env
 .env
 graphify-out
 README.md
+tests
+scripts
+# TensorFlow weights are only needed for the offline ONNX conversion,
+# the runtime serves models/ceramic_vgg19.onnx instead.
+# NOTE: `*` does not cross `/` in .dockerignore, hence `**/`.
+**/*.h5

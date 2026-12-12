@@ -2,8 +2,8 @@ fastapi
 uvicorn
 numpy
 Pillow
-tensorflow-cpu
+onnxruntime
 python-multipart
-protobuf<5.0.0
+protobuf>=4.25.8,<5.0.0
 grpcio==1.62.1
 grpcio-tools==1.62.1

@@ -4,3 +4,6 @@ __pycache__
 .venv-*
 venv
 .pytest_cache
+# The 80 MB Keras weights are not tracked; only the converted ONNX model is.
+# Restore from git history when a re-conversion is needed (see README).
+models/*.h5

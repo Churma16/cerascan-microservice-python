@@ -44,10 +44,16 @@ real tile photos instead of synthetic patterns only.
 
 ## Notes
 
+* The `.h5` weights are not tracked in the repo. Restore them from git history
+  before running `convert_to_onnx.py` or `validate_onnx_parity.py`:
+  ```powershell
+  git log --all --oneline -- models/ceramic_defect_vgg19.h5
+  git show <commit>:models/ceramic_defect_vgg19.h5 > models/ceramic_defect_vgg19.h5
+  ```
 * `tf2onnx.convert.from_keras` fails on Keras 3 (`KeyError: 'keras_tensor_...'`),
   so the conversion wraps the model in a `tf.function` and uses
   `tf2onnx.convert.from_function`. `from_function` in tf2onnx 1.16.1 does not
   accept `input_names`/`output_names`; the input name comes from the
   `tf.TensorSpec` and the output name is discovered at runtime.
-* The `.h5` weights stay in the repo for reproducibility but are excluded from
-  the Docker image (`.dockerignore`), so only the `.onnx` file ships.
+* Only `models/ceramic_vgg19.onnx` ships in the Docker image (`.dockerignore`
+  excludes `**/*.h5` and this `scripts/` directory).

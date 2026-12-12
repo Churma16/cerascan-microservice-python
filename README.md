@@ -77,8 +77,16 @@ Swagger UI documentation becomes available at `http://localhost:8000/docs`.
 ## Model Conversion (offline, one-time)
 
 The runtime loads `models/ceramic_vgg19.onnx`. It is produced from the original Keras
-weights `models/ceramic_defect_vgg19.h5` by a one-time offline script, so TensorFlow
-never has to ship inside the container.
+weights by a one-time offline script, so TensorFlow never has to ship inside the
+container.
+
+The `.h5` weights are **not tracked in this repo** (80 MB). They are still recoverable
+from git history, so a re-conversion does not lose the source of truth:
+
+```bash
+git log --all --oneline -- models/ceramic_defect_vgg19.h5
+git show <commit>:models/ceramic_defect_vgg19.h5 > models/ceramic_defect_vgg19.h5
+```
 
 ```bash
 # Toolchain: TensorFlow + tf2onnx (see scripts/README.md)
@@ -86,7 +94,7 @@ python scripts/convert_to_onnx.py            # .h5 -> .onnx
 python scripts/validate_onnx_parity.py       # asserts argmax match + max abs diff < 1e-4
 ```
 
-Both scripts are development-only and are excluded from the Docker image.
+These scripts are development-only and are excluded from the Docker image.
 
 ---
 
@@ -97,7 +105,8 @@ Both scripts are development-only and are excluded from the Docker image.
 * `app.py`: Standalone FastAPI server for direct HTTP testing (`POST /predict`).
 * `ceramic.proto`: Protobuf contract defining the inference service and messages.
 * `ceramic_pb2.py` / `ceramic_pb2_grpc.py`: Generated Protobuf and gRPC stubs.
-* `models/`: Directory holding the runtime `.onnx` model (and the original `.h5` weights used for conversion).
+* `models/`: Directory holding the runtime `.onnx` model. The original `.h5` weights are
+  untracked (see Model Conversion for how to restore them from history).
 * `scripts/`: Offline conversion and TensorFlow-vs-ONNX parity validation utilities.
 * `tests/`: Pytest unit tests for preprocessing and the prediction contract.
 

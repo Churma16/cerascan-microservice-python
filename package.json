@@ -1,0 +1,10 @@
+{
+  "name": "cerascan-microservice-python",
+  "version": "0.1.0",
+  "private": true,
+  "description": "CeraScan gRPC inference service",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Churma16/cerascan-microservice-python.git"
+  }
+}

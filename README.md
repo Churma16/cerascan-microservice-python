@@ -1,6 +1,6 @@
 # CeraScan: Python Machine Learning Service
 
-[![Python](https://img.shields.io/badge/Python-3.9+-3776AB?logo=python&logoColor=white)](https://python.org)
+[![Python](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white)](https://python.org)
 [![TensorFlow](https://img.shields.io/badge/TensorFlow-2.x-FF6F00?logo=tensorflow&logoColor=white)](https://tensorflow.org)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 
@@ -23,7 +23,7 @@ The model sorts tile images into four surface conditions:
 
 ### Prerequisites
 
-* Python 3.9 or higher
+* Python 3.11 or higher
 * Virtual environment (recommended)
 
 ### Steps

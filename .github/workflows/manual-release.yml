@@ -86,7 +86,10 @@ jobs:
         id: title_resolver
         env:
           USER_CUSTOM_TITLE: ${{ inputs.release_title }}
-          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          RELEASE_TITLE_API_KEY: ${{ secrets.RELEASE_TITLE_API_KEY }}
+          RELEASE_TITLE_BASE_URL: ${{ vars.RELEASE_TITLE_BASE_URL }}
+          RELEASE_TITLE_MODEL: ${{ vars.RELEASE_TITLE_MODEL }}
+          RELEASE_TITLE_TIMEOUT_MS: ${{ vars.RELEASE_TITLE_TIMEOUT_MS }}
         run: |
           set -euo pipefail
 
@@ -96,13 +99,18 @@ jobs:
             # `EOF`, so a title containing that exact line would end the value
             # early and inject into $GITHUB_OUTPUT.
             USER_CUSTOM_TITLE=$(printf '%s' "$USER_CUSTOM_TITLE" | tr '\r\n' '  ')
+
+            if [ "$USER_CUSTOM_TITLE" = "EOF" ]; then
+              echo "[error] A release title of EOF collides with the output delimiter." >&2
+              exit 1
+            fi
             echo "final_title<<EOF" >> "$GITHUB_OUTPUT"
             echo "$USER_CUSTOM_TITLE" >> "$GITHUB_OUTPUT"
             echo "EOF" >> "$GITHUB_OUTPUT"
           else
             echo "[info] Custom title empty. Invoking the LLM for title synthesis..."
-            if [ -z "$OPENROUTER_API_KEY" ]; then
-              echo "[error] OPENROUTER_API_KEY is not configured and no custom title was provided." >&2
+            if [ -z "$RELEASE_TITLE_API_KEY" ]; then
+              echo "[error] RELEASE_TITLE_API_KEY is not configured and no custom title was provided." >&2
               echo "[error] Fail-closed: release aborted. Provide a custom title or set the secret." >&2
               exit 1
             fi
@@ -204,6 +212,15 @@ jobs:
           echo "$IMAGE_TAGS" >> "$GITHUB_OUTPUT"
           echo "EOF" >> "$GITHUB_OUTPUT"
 
+      # The body is built from the CHANGELOG.md the bump already wrote, before the
+      # image is pushed and before the tag is created, so a section that cannot be
+      # parsed fails while nothing is published yet. It runs on a dry run too, which
+      # validates the section without publishing anything.
+      - name: Extract Release Notes from Changelog
+        env:
+          RELEASE_TAG: ${{ steps.bump.outputs.tag_name }}
+        run: node .github/scripts/extract-release-notes.mjs
+
       # ---------------------------------------------------------
       # 3. Build and Push the Immutable Release Image
       #    Runs before the tag so a broken build never publishes
@@ -266,7 +283,7 @@ jobs:
         with:
           tag_name: ${{ steps.bump.outputs.tag_name }}
           name: "${{ steps.bump.outputs.tag_name }} - ${{ steps.title_resolver.outputs.final_title }}"
-          generate_release_notes: true
+          body_path: release-notes.md
           prerelease: ${{ inputs.release_channel != 'stable' }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
